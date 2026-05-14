@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deadline Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #111318;
+    --bg3: #181c22;
+    --surface: #1e2330;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --muted: #7a8199;
+    --accent: #5b8af5;
+    --accent2: #8b5cf6;
+    --red: #f05161;
+    --amber: #f5a623;
+    --green: #3ecf8e;
+    --teal: #38bdf8;
+    --pill-r: #ff3b30;
+    --pill-a: #ff9500;
+    --pill-g: #30d158;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Layout ── */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px; min-height: 100vh; background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 0; flex-shrink: 0;
+    position: fixed; left: 0; top: 0; bottom: 0; overflow-y: auto;
+  }
+  .main { margin-left: 240px; flex: 1; padding: 32px 40px; max-width: 960px; }
+
+  /* ── Sidebar ── */
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; margin-bottom: 10px;
+  }
+  .logo-name {
+    font-family: var(--font-head); font-size: 15px; font-weight: 700;
+    letter-spacing: -0.3px; color: var(--text);
+  }
+  .logo-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .sidebar-section { padding: 16px 12px 8px; }
+  .sidebar-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted); padding: 0 8px; margin-bottom: 6px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: var(--radius-sm);
+    color: var(--muted); cursor: pointer; transition: all 0.15s;
+    font-size: 13px; font-weight: 400;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .sidebar-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .sidebar-item.active { background: rgba(91,138,245,0.12); color: var(--accent); }
+  .sidebar-item .icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+  .sidebar-item .badge {
+    margin-left: auto; background: var(--red);
+    color: white; font-size: 10px; font-weight: 600;
+    padding: 1px 6px; border-radius: 20px; min-width: 18px; text-align: center;
+  }
+
+  .providers-section { padding: 16px 12px; border-top: 1px solid var(--border); margin-top: auto; }
+  .provider-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--bg3); border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .provider-icon { font-size: 16px; }
+  .provider-name { font-size: 12px; font-weight: 500; color: var(--text); flex: 1; }
+  .provider-status { font-size: 10px; }
+  .dot-connected { color: var(--green); }
+  .dot-disconnected { color: var(--muted); }
+  .connect-btn {
+    font-size: 11px; padding: 3px 10px;
+    border-radius: 20px; cursor: pointer; font-family: var(--font-body);
+    font-weight: 500; transition: all 0.15s; border: 1px solid;
+  }
+  .connect-btn.connect {
+    background: rgba(91,138,245,0.1); color: var(--accent); border-color: rgba(91,138,245,0.3);
+  }
+  .connect-btn.connect:hover { background: rgba(91,138,245,0.2); }
+  .connect-btn.disconnect {
+    background: rgba(240,81,97,0.08); color: var(--red); border-color: rgba(240,81,97,0.2);
+  }
+  .connect-btn.disconnect:hover { background: rgba(240,81,97,0.15); }
+
+  /* ── Header ── */
+  .page-header { margin-bottom: 32px; }
+  .page-title { font-family: var(--font-head); font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .page-subtitle { color: var(--muted); margin-top: 4px; font-size: 14px; }
+
+  /* ── Stats row ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-family: var(--font-head); font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .stat-value.red { color: var(--red); }
+  .stat-value.amber { color: var(--amber); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.blue { color: var(--accent); }
+
+  /* ── Controls ── */
+  .controls-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .select-chip {
+    background: var(--bg2); border: 1px solid var(--border2);
+    color: var(--text); border-radius: 8px; padding: 7px 12px;
+    font-family: var(--font-body); font-size: 13px; cursor: pointer;
+    appearance: none; outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237a8199'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+    padding-right: 28px;
+  }
+  .select-chip:focus { border-color: var(--accent); }
+
+  .analyze-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white; border: none; border-radius: 8px;
+    padding: 8px 20px; font-family: var(--font-head); font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .analyze-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .analyze-btn:active { transform: translateY(0); }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .filter-tabs {
+    display: flex; gap: 4px; margin-left: auto;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 3px;
+  }
+  .filter-tab {
+    padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s; color: var(--muted);
+    border: none; background: none; font-family: var(--font-body);
+  }
+  .filter-tab.active { background: var(--surface); color: var(--text); }
+
+  /* ── Email cards ── */
+  .emails-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .email-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    cursor: pointer; transition: all 0.15s;
+    position: relative; overflow: hidden;
+  }
+  .email-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: transparent; transition: background 0.2s;
+  }
+  .email-card.HIGH::before { background: var(--red); }
+  .email-card.MEDIUM::before { background: var(--amber); }
+  .email-card.LOW::before { background: var(--green); }
+  .email-card:hover { background: var(--bg3); border-color: var(--border2); }
+  .email-card.expanded { background: var(--bg3); border-color: var(--border2); }
+
+  .card-header { display: flex; align-items: flex-start; gap: 12px; }
+  .card-meta { flex: 1; min-width: 0; }
+  .card-subject {
+    font-size: 13px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .card-from { font-size: 12px; color: var(--muted); }
+
+  .card-badges { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .badge {
+    font-size: 10px; font-weight: 600; padding: 3px 8px;
+    border-radius: 20px; letter-spacing: 0.3px;
+  }
+  .badge-HIGH { background: rgba(240,81,97,0.12); color: var(--red); border: 1px solid rgba(240,81,97,0.25); }
+  .badge-MEDIUM { background: rgba(245,166,35,0.12); color: var(--amber); border: 1px solid rgba(245,166,35,0.25); }
+  .badge-LOW { background: rgba(62,207,142,0.1); color: var(--green); border: 1px solid rgba(62,207,142,0.2); }
+  .badge-cat {
+    background: rgba(255,255,255,0.05); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .badge-deadline { background: rgba(240,81,97,0.08); color: #ff8a94; border: 1px solid rgba(240,81,97,0.2); }
+
+  .card-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .card-summary { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 10px; }
+  .deadline-box {
+    background: rgba(240,81,97,0.06); border: 1px solid rgba(240,81,97,0.15);
+    border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .deadline-icon { font-size: 16px; flex-shrink: 0; }
+  .deadline-text { font-size: 12px; }
+  .deadline-label { color: var(--red); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .deadline-date { color: var(--text); margin-top: 1px; }
+  .key-info { margin-top: 8px; }
+  .key-info-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12px; color: var(--muted); margin-bottom: 4px;
+  }
+  .key-info-item::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+
+  /* ── Empty / loading states ── */
+  .empty-state {
+    text-align: center; padding: 80px 40px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-title { font-family: var(--font-head); font-size: 18px; color: var(--text); margin-bottom: 8px; }
+  .empty-sub { font-size: 13px; line-height: 1.6; }
+
+  .loading-state { text-align: center; padding: 60px 40px; }
+  .spinner {
+    width: 36px; height: 36px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--muted); font-size: 13px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 12px 18px;
+    font-size: 13px; max-width: 320px;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s; z-index: 999;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-color: rgba(240,81,97,0.4); }
+  .toast.success { border-color: rgba(62,207,142,0.3); }
+
+  /* ── Ollama warning ── */
+  .ollama-warning {
+    background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.2);
+    border-radius: var(--radius); padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px; font-size: 13px; color: var(--amber);
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">📬</div>
+      <div class="logo-name">Deadline Agent</div>
+      <div class="logo-sub">Local AI · Zero Cloud</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Views</div>
+      <button class="sidebar-item active" onclick="setView('all')">
+        <span class="icon">📥</span> All Emails
+        <span class="badge" id="badge-all">0</span>
+      </button>
+      <button class="sidebar-item" onclick="setView('deadlines')">
+        <span class="icon">⏰</span> Deadlines
+        <span class="badge" id="badge-deadlines" style="display:none"></span>
+      </button>
+      <button class="sidebar-item" onclick="setView('high')">
+        <span class="icon">🔴</span> High Priority
+      </button>
+      <button class="sidebar-item" onclick="setView('meetings')">
+        <span class="icon">📅</span> Meetings
+      </button>
+      <button class="sidebar-item" onclick="setView('tasks')">
+        <span class="icon">✅</span> Tasks
+      </button>
+    </div>
+
+    <div class="providers-section">
+      <div class="sidebar-label" style="padding: 0 0 10px;">Email Accounts</div>
+
+      <div class="provider-card">
+        <span class="provider-icon">📧</span>
+        <div>
+          <div class="provider-name">Gmail</div>
+          <div class="provider-status" id="gmail-status-text">
+            <span class="dot-disconnected">● Not connected</span>
+          </div>
+        </div>
+        <button class="connect-btn connect" id="gmail-btn" onclick="connectProvider('gmail')">Connect</button>
+      </div>
+
+      <div class="provider-card">
+        <span class="provider-icon">📨</span>
+        <div>
+          <div class="provider-name">Outlook</div>
+          <div class="provider-status" id="outlook-status-text">
+            <span class="dot-disconnected">● Not connected</span>
+          </div>
+        </div>
+        <button class="connect-btn connect" id="outlook-btn" onclick="connectProvider('outlook')">Connect</button>
+      </div>
+
+      <div style="padding-top: 10px; border-top: 1px solid var(--border); margin-top: 6px;">
+        <div class="provider-card" style="margin-bottom: 0;">
+          <span class="provider-icon">🤖</span>
+          <div>
+            <div class="provider-name">Ollama LLM</div>
+            <div class="provider-status" id="ollama-status-text">
+              <span class="dot-disconnected">● Checking...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <div class="page-header">
+      <div class="page-title">Inbox Intelligence</div>
+      <div class="page-subtitle">AI-extracted deadlines and summaries from your email — all local</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Analyzed</div>
+        <div class="stat-value blue" id="stat-total">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Deadlines Found</div>
+        <div class="stat-value red" id="stat-deadlines">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">High Priority</div>
+        <div class="stat-value amber" id="stat-high">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Action Required</div>
+        <div class="stat-value green" id="stat-action">—</div>
+      </div>
+    </div>
+
+    <!-- Ollama warning (shown when not running) -->
+    <div class="ollama-warning" id="ollama-warning" style="display:none">
+      ⚠️ <span>Ollama is not running. Start it with <code style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:4px;">ollama serve</code> for AI analysis. Keyword fallback will be used.</span>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-row">
+      <select class="select-chip" id="provider-select">
+        <option value="gmail">📧 Gmail</option>
+        <option value="outlook">📨 Outlook</option>
+      </select>
+      <select class="select-chip" id="days-select">
+        <option value="7">Last 7 days</option>
+        <option value="14" selected>Last 14 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
+      <button class="analyze-btn" id="analyze-btn" onclick="analyzeEmails()">
+        <span>⚡</span> Analyze Emails
+      </button>
+      <div class="filter-tabs" id="filter-tabs">
+        <button class="filter-tab active" onclick="filterEmails('all', this)">All</button>
+        <button class="filter-tab" onclick="filterEmails('deadline', this)">Deadlines</button>
+        <button class="filter-tab" onclick="filterEmails('high', this)">High</button>
+        <button class="filter-tab" onclick="filterEmails('meeting', this)">Meetings</button>
+      </div>
+    </div>
+
+    <!-- Content area -->
+    <div id="content-area">
+      <div class="empty-state">
+        <div class="empty-icon">📬</div>
+        <div class="empty-title">No emails analyzed yet</div>
+        <div class="empty-sub">Connect your Gmail or Outlook account above,<br>then click Analyze Emails to extract deadlines and summaries.</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+let allResults = [];
+let currentFilter = 'all';
+let currentView = 'all';
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  await checkStatus();
+  const params = new URLSearchParams(location.search);
+  if (params.get('connected')) {
+    showToast('✅ Connected to ' + params.get('connected') + ' successfully!', 'success');
+    history.replaceState({}, '', '/');
+    await checkStatus();
+  }
+  if (params.get('error')) {
+    showToast('❌ Auth error: ' + params.get('error'), 'error');
+    history.replaceState({}, '', '/');
+  }
+}
+
+async function checkStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const data = await r.json();
+    updateProviderUI(data.connected_providers, data.ollama_running);
+  } catch(e) {
+    console.error('Status check failed', e);
+  }
+}
+
+function updateProviderUI(providers, ollamaOk) {
+  for (const p of ['gmail', 'outlook']) {
+    const connected = providers.includes(p);
+    const statusEl = document.getElementById(p + '-status-text');
+    const btnEl = document.getElementById(p + '-btn');
+    if (connected) {
+      statusEl.innerHTML = '<span class="dot-connected">● Connected</span>';
+      btnEl.textContent = 'Disconnect';
+      btnEl.className = 'connect-btn disconnect';
+      btnEl.onclick = () => disconnectProvider(p);
+    } else {
+      statusEl.innerHTML = '<span class="dot-disconnected">● Not connected</span>';
+      btnEl.textContent = 'Connect';
+      btnEl.className = 'connect-btn connect';
+      btnEl.onclick = () => connectProvider(p);
+    }
+  }
+  const ollamaEl = document.getElementById('ollama-status-text');
+  const warning = document.getElementById('ollama-warning');
+  if (ollamaOk) {
+    ollamaEl.innerHTML = '<span class="dot-connected">● Running</span>';
+    warning.style.display = 'none';
+  } else {
+    ollamaEl.innerHTML = '<span class="dot-disconnected">● Not running</span>';
+    warning.style.display = 'flex';
+  }
+}
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+function connectProvider(p) {
+  window.location.href = `/auth/${p}/connect`;
+}
+
+async function disconnectProvider(p) {
+  await fetch(`/auth/disconnect/${p}`, { method: 'POST' });
+  showToast(`Disconnected from ${p}`, 'success');
+  await checkStatus();
+}
+
+// ── Analysis ──────────────────────────────────────────────────────────────────
+async function analyzeEmails() {
+  const provider = document.getElementById('provider-select').value;
+  const days = document.getElementById('days-select').value;
+  const btn = document.getElementById('analyze-btn');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;margin:0"></span> Analyzing...';
+  renderLoading();
+
+  try {
+    const r = await fetch(`/api/emails/analyze?provider=${provider}&days=${days}`);
+    if (!r.ok) {
+      const err = await r.json();
+      throw new Error(err.detail || 'Analysis failed');
+    }
+    const data = await r.json();
+    allResults = data.results || [];
+    updateStats(allResults);
+    renderResults(allResults);
+    showToast(`✅ Analyzed ${allResults.length} emails from ${provider}`, 'success');
+  } catch(e) {
+    showToast('❌ ' + e.message, 'error');
+    renderEmpty('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>⚡</span> Analyze Emails';
+  }
+}
+
+function updateStats(results) {
+  const deadlines = results.filter(r => r.analysis?.deadline?.found).length;
+  const high = results.filter(r => r.analysis?.priority === 'HIGH').length;
+  const action = results.filter(r => r.analysis?.action_required).length;
+  document.getElementById('stat-total').textContent = results.length;
+  document.getElementById('stat-deadlines').textContent = deadlines;
+  document.getElementById('stat-high').textContent = high;
+  document.getElementById('stat-action').textContent = action;
+
+  const bd = document.getElementById('badge-all');
+  bd.textContent = results.length;
+  const bdd = document.getElementById('badge-deadlines');
+  if (deadlines > 0) {
+    bdd.textContent = deadlines;
+    bdd.style.display = '';
+  } else {
+    bdd.style.display = 'none';
+  }
+}
+
+// ── Filter & View ─────────────────────────────────────────────────────────────
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  if (allResults.length > 0) renderResults(allResults);
+}
+
+function filterEmails(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  if (allResults.length > 0) renderResults(allResults);
+}
+
+function getFilteredResults(results) {
+  let filtered = [...results];
+  // View filter
+  if (currentView === 'deadlines') filtered = filtered.filter(r => r.analysis?.deadline?.found);
+  else if (currentView === 'high') filtered = filtered.filter(r => r.analysis?.priority === 'HIGH');
+  else if (currentView === 'meetings') filtered = filtered.filter(r => r.analysis?.category === 'MEETING');
+  else if (currentView === 'tasks') filtered = filtered.filter(r => r.analysis?.category === 'TASK');
+  // Tab filter
+  if (currentFilter === 'deadline') filtered = filtered.filter(r => r.analysis?.deadline?.found);
+  else if (currentFilter === 'high') filtered = filtered.filter(r => r.analysis?.priority === 'HIGH');
+  else if (currentFilter === 'meeting') filtered = filtered.filter(r => r.analysis?.category === 'MEETING');
+  // Sort: HIGH first, then deadline found, then date
+  filtered.sort((a, b) => {
+    const pa = {HIGH:0,MEDIUM:1,LOW:2}[a.analysis?.priority||'LOW'];
+    const pb = {HIGH:0,MEDIUM:1,LOW:2}[b.analysis?.priority||'LOW'];
+    if (pa !== pb) return pa - pb;
+    const da = a.analysis?.deadline?.found ? 0 : 1;
+    const db = b.analysis?.deadline?.found ? 0 : 1;
+    return da - db;
+  });
+  return filtered;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderResults(results) {
+  const filtered = getFilteredResults(results);
+  const area = document.getElementById('content-area');
+  if (filtered.length === 0) {
+    area.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <div class="empty-title">No emails match this filter</div>
+      <div class="empty-sub">Try changing the filter or time range.</div>
+    </div>`;
+    return;
+  }
+  area.innerHTML = `<div class="emails-list">${filtered.map(renderCard).join('')}</div>`;
+}
+
+function renderCard(item, idx) {
+  const a = item.analysis || {};
+  const priority = a.priority || 'LOW';
+  const category = a.category || 'INFO';
+  const deadline = a.deadline || {};
+  const keyInfo = a.key_info || [];
+
+  const deadlineHtml = deadline.found ? `
+    <div class="deadline-box">
+      <span class="deadline-icon">⏰</span>
+      <div class="deadline-text">
+        <div class="deadline-label">Deadline Detected</div>
+        <div class="deadline-date">${deadline.description || ''} ${deadline.date_text ? '— ' + deadline.date_text : ''}</div>
+      </div>
+    </div>` : '';
+
+  const keyInfoHtml = keyInfo.length ? `
+    <div class="key-info">
+      ${keyInfo.map(k => `<div class="key-info-item">${escHtml(k)}</div>`).join('')}
+    </div>` : '';
+
+  return `<div class="email-card ${priority}" onclick="toggleCard(this)">
+    <div class="card-header">
+      <div class="card-meta">
+        <div class="card-subject">${escHtml(item.subject)}</div>
+        <div class="card-from">${escHtml(item.from)} · ${formatDate(item.date)}</div>
+      </div>
+      <div class="card-badges">
+        ${deadline.found ? '<span class="badge badge-deadline">⏰ Deadline</span>' : ''}
+        <span class="badge badge-${priority}">${priority}</span>
+        <span class="badge badge-cat">${category}</span>
+      </div>
+    </div>
+    <div class="card-body" style="display:none">
+      <div class="card-summary">${escHtml(a.summary || item.snippet || '')}</div>
+      ${deadlineHtml}
+      ${keyInfoHtml}
+    </div>
+  </div>`;
+}
+
+function toggleCard(el) {
+  el.classList.toggle('expanded');
+  const body = el.querySelector('.card-body');
+  body.style.display = body.style.display === 'none' ? 'block' : 'none';
+}
+
+function renderLoading() {
+  document.getElementById('content-area').innerHTML = `
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <div class="loading-text">Fetching emails and running local AI analysis...<br>
+      <span style="font-size:11px;opacity:0.6">This may take a minute while Ollama processes each email</span></div>
+    </div>`;
+}
+
+function renderEmpty(msg) {
+  document.getElementById('content-area').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">⚠️</div>
+      <div class="empty-title">Something went wrong</div>
+      <div class="empty-sub">${escHtml(msg)}</div>
+    </div>`;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d)) return dateStr;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch { return dateStr; }
+}
+
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+init();
+</script>
+</body>
+</html>
